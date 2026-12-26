@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's On (unofficial)</title>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#141414;color:#fff}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 4%;flex-wrap:wrap}
+h1{margin:0;font-size:1.5rem;color:#e50914;text-transform:uppercase}
+h2{font-size:1.15rem;margin:24px 4% 8px}
+input,button{font:inherit;padding:8px 12px;border-radius:4px;border:1px solid #555;background:#000;color:#fff}
+button.go{background:#e50914;border:0}
+#setup{padding:0 4%}a{color:#fff}
+#hero{min-height:55vh;display:flex;align-items:flex-end;background-size:cover;background-position:center top}
+#hero div{width:100%;padding:80px 4% 24px;background:linear-gradient(transparent,#141414)}
+#hero h3{font-size:2.2rem;margin:0 0 8px}#hero p{max-width:600px;margin:0;line-height:1.4}
+.row{display:flex;gap:8px;overflow-x:auto;padding:8px 4%}
+.tile{flex:0 0 150px;padding:0;border:0;background:#222;border-radius:4px;transition:transform .2s;cursor:pointer}
+.tile:hover,.tile:focus{transform:scale(1.08)}
+.tile img{display:block;width:100%;border-radius:4px}
+.tile span{display:block;padding:8px;font-size:.85rem}
+footer{color:#999;font-size:.8rem;padding:32px 4%}
+</style>
+</head>
+<body>
+<header><h1>What's On</h1><a href="https://www.justwatch.com/uk/provider/netflix/new" target="_blank" rel="noopener">Just added to Netflix ↗</a><span id="tools" hidden><input id="filter" placeholder="Search these rows"> <button id="forget">Change key</button></span></header>
+<div id="setup">
+<p>Paste your free TMDB API key (<a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">get one here</a>). Either the key or the read access token works.</p>
+<input id="key" type="password" placeholder="API key"> <button class="go" id="save">Start</button>
+</div>
+<main id="app" hidden>
+<div id="hero"><div><h3 id="ht"></h3><p id="hm"></p><p id="ho"></p></div></div>
+<p id="status" style="padding:0 4%"></p>
+<div id="rows"></div>
+</main>
+<footer>Unofficial personal viewer, not affiliated with Netflix. UK listings data from JustWatch via TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. "Latest" means release date, not the date added to Netflix.</footer>
+<script>
+const $ = id => document.getElementById(id);
+let key = "", run = 0;
+try { key = localStorage.getItem("tmdbKey") || ""; } catch (e) {}
+const today = new Date().toISOString().slice(0, 10);
+const ROWS = [
+  ["Latest films", "movie", {sort_by: "primary_release_date.desc", "primary_release_date.lte": today}],
+  ["Latest TV", "tv", {sort_by: "first_air_date.desc", "first_air_date.lte": today}],
+  ["Popular films", "movie", {sort_by: "popularity.desc"}],
+  ["Popular TV", "tv", {sort_by: "popularity.desc"}],
+  ["Top rated films", "movie", {sort_by: "vote_average.desc", "vote_count.gte": "200"}],
+  ["Top rated TV", "tv", {sort_by: "vote_average.desc", "vote_count.gte": "200"}]
+];
+
+function el(tag, text) { const n = document.createElement(tag); if (text) n.textContent = text; return n; }
+
+async function get(type, extra) {
+  const p = new URLSearchParams({watch_region: "GB", with_watch_providers: "8",
+    with_watch_monetization_types: "flatrate", language: "en-GB", ...extra});
+  const headers = {};
+  if (key.length > 40) headers.Authorization = "Bearer " + key; else p.set("api_key", key);
+  const r = await fetch("https://api.themoviedb.org/3/discover/" + type + "?" + p, {headers});
+  if (!r.ok) throw new Error(r.status === 401 ? "That key was rejected. Tap Change key." : "Error " + r.status);
+  return (await r.json()).results;
+}
+
+function feature(t) {
+  $("ht").textContent = t.title || t.name;
+  const year = (t.release_date || t.first_air_date || "").slice(0, 4);
+  $("hm").textContent = year + (t.vote_count ? " · ★ " + t.vote_average.toFixed(1) : "");
+  $("ho").textContent = t.overview || "No description.";
+  $("hero").style.backgroundImage = t.backdrop_path ? "url(https://image.tmdb.org/t/p/w1280" + t.backdrop_path + ")" : "none";
+}
+
+function tile(t) {
+  const b = el("button"); b.className = "tile";
+  const name = t.title || t.name;
+  b.dataset.name = name.toLowerCase();
+  b.setAttribute("aria-label", name);
+  if (t.poster_path) { const i = el("img"); i.src = "https://image.tmdb.org/t/p/w342" + t.poster_path; i.alt = ""; i.loading = "lazy"; b.append(i); }
+  else b.append(el("span", name));
+  b.onclick = () => { feature(t); $("hero").scrollIntoView({behavior: "smooth"}); };
+  return b;
+}
+
+async function start() {
+  const mine = ++run;
+  $("setup").hidden = true; $("app").hidden = false; $("tools").hidden = false;
+  $("rows").textContent = ""; $("status").textContent = "Loading…";
+  try {
+    const all = await Promise.all(ROWS.map(r => get(r[1], r[2])));
+    if (mine !== run) return;
+    all.forEach((list, n) => {
+      const s = el("section"), row = el("div"); row.className = "row";
+      list.forEach(t => row.append(tile(t)));
+      s.append(el("h2", ROWS[n][0]), row);
+      $("rows").append(s);
+    });
+    if (all[0][0]) feature(all[0][0]);
+    $("status").textContent = "";
+    search();
+  } catch (e) {
+    if (mine === run) $("status").textContent = e.message;
+  }
+}
+
+function search() {
+  const q = $("filter").value.toLowerCase();
+  for (const t of document.querySelectorAll(".tile")) t.hidden = !t.dataset.name.includes(q);
+}
+
+$("save").onclick = () => { key = $("key").value.trim(); if (!key) return; try { localStorage.setItem("tmdbKey", key); } catch (e) {} start(); };
+$("forget").onclick = () => { try { localStorage.removeItem("tmdbKey"); } catch (e) {} key = ""; run++; $("app").hidden = true; $("tools").hidden = true; $("setup").hidden = false; };
+$("filter").oninput = search;
+if (key) start();
+</script>
+</body>
+</html>
