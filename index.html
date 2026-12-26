@@ -2,114 +2,204 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What's On (unofficial)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="What's On">
+<title>What's On</title>
 <style>
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#141414;color:#fff}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 4%;flex-wrap:wrap}
-h1{margin:0;font-size:1.5rem;color:#e50914;text-transform:uppercase}
-h2{font-size:1.15rem;margin:24px 4% 8px}
-input,button{font:inherit;padding:8px 12px;border-radius:4px;border:1px solid #555;background:#000;color:#fff}
-button.go{background:#e50914;border:0}
-#setup{padding:0 4%}a{color:#fff}
-#hero{min-height:55vh;display:flex;align-items:flex-end;background-size:cover;background-position:center top}
-#hero div{width:100%;padding:80px 4% 24px;background:linear-gradient(transparent,#141414)}
-#hero h3{font-size:2.2rem;margin:0 0 8px}#hero p{max-width:600px;margin:0;line-height:1.4}
-.row{display:flex;gap:8px;overflow-x:auto;padding:8px 4%}
-.tile{flex:0 0 150px;padding:0;border:0;background:#222;border-radius:4px;transition:transform .2s;cursor:pointer}
-.tile:hover,.tile:focus{transform:scale(1.08)}
-.tile img{display:block;width:100%;border-radius:4px}
-.tile span{display:block;padding:8px;font-size:.85rem}
-footer{color:#999;font-size:.8rem;padding:32px 4%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#0b0b0b;color:#fff;font-family:-apple-system,system-ui,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit;border:0}
+header{position:fixed;top:0;left:0;right:0;z-index:3;padding:calc(10px + env(safe-area-inset-top)) 16px 14px;font-weight:900;font-size:1.3rem;letter-spacing:1px;color:#e50914;background:linear-gradient(#000d,#0000)}
+#hero{height:72vh;min-height:420px;background:#181818 center top/cover;display:flex;align-items:flex-end}
+#hero>div{width:100%;text-align:center;padding:90px 16px 12px;background:linear-gradient(#0000,#0b0b0bdd 55%,#0b0b0b)}
+#hero h2{margin:0 0 6px;font-size:2rem}
+.meta{color:#bbb;font-size:.85rem;margin-bottom:12px}
+.btn{padding:11px 20px;border-radius:6px;background:#333;font-weight:600;margin:4px;display:inline-block;text-decoration:none;color:#fff}
+.btn.main{background:#fff;color:#000}
+h3{margin:22px 16px 8px;font-size:1.1rem}
+.row{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scroll-snap-type:x proximity;scrollbar-width:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(6,1fr)}}
+.tile{position:relative;flex:0 0 116px;aspect-ratio:2/3;padding:0;border-radius:6px;background:#222 center/cover;scroll-snap-align:start;font-size:.8rem;transition:transform .15s}
+.tile:active{transform:scale(.95)}
+.grid .tile{width:100%}
+.tile.ranked{margin-left:30px}
+.tile b{position:absolute;left:-26px;bottom:-8px;font-size:4.6rem;line-height:1;color:#0b0b0b;-webkit-text-stroke:2px #ddd;z-index:1}
+.page{padding-top:calc(60px + env(safe-area-inset-top))}
+#q{width:calc(100% - 32px);margin:0 16px 14px;padding:12px;border-radius:8px;background:#262626;font-size:16px}
+.note{padding:0 16px;color:#999}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:3;display:flex;background:#121212f2;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;padding:14px 0;color:#888;font-size:.8rem}
+nav button.on{color:#fff;font-weight:700}
+#sheet{position:fixed;inset:0;z-index:5;overflow-y:auto;background:#141414;padding-bottom:40px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#art{aspect-ratio:16/9;width:100%;max-height:55vh;background:#222 center/cover;border:0;display:block;margin-top:env(safe-area-inset-top)}
+#info{padding:0 16px;line-height:1.5}
+#close{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;border-radius:50%;background:#000c;z-index:6}
+#setup{padding:80px 16px}#setup input{width:100%;padding:12px;background:#262626;border-radius:6px;font-size:16px;margin-bottom:8px}
+a{color:#fff}footer{color:#777;font-size:.75rem;padding:30px 16px;line-height:1.5}
 </style>
 </head>
 <body>
-<header><h1>What's On</h1><span id="tools" hidden><input id="filter" placeholder="Search these rows"> <button id="forget">Change key</button></span></header>
+<header>WHAT'S ON</header>
 <div id="setup">
-<p>Paste your free TMDB API key (<a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">get one here</a>). Either the key or the read access token works.</p>
-<input id="key" type="password" placeholder="API key"> <button class="go" id="save">Start</button>
+<p>Paste your TMDB API key once.</p>
+<input id="key" type="password" placeholder="API key"><button class="btn main" id="save">Start</button>
 </div>
-<main id="app" hidden>
-<div id="hero"><div><h3 id="ht"></h3><p id="hm"></p><p id="ho"></p></div></div>
-<p id="status" style="padding:0 4%"></p>
-<div id="rows"></div>
-</main>
-<footer>Unofficial personal viewer, not affiliated with Netflix. UK listings data from JustWatch via TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. "New" means release date, not the date added to Netflix.</footer>
+<main id="view" hidden></main>
+<footer><span id="change" hidden><button class="btn" id="forget">Change key</button><br></span>Unofficial personal app, not affiliated with Netflix. UK listings from JustWatch via TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Top 10 is ranked by TMDB popularity, not Netflix viewing figures. "New" means release date.</footer>
+<nav hidden></nav>
+<div id="sheet" hidden></div>
 <script>
 const $ = id => document.getElementById(id);
-let key = "", run = 0;
-try { key = localStorage.getItem("tmdbKey") || ""; } catch (e) {}
-const today = new Date().toISOString().slice(0, 10);
-const ROWS = [
-  ["New films", "movie", {sort_by: "primary_release_date.desc", "primary_release_date.lte": today}],
-  ["New TV", "tv", {sort_by: "first_air_date.desc", "first_air_date.lte": today}],
-  ["Popular films", "movie", {sort_by: "popularity.desc"}],
-  ["Popular TV", "tv", {sort_by: "popularity.desc"}],
-  ["Top rated films", "movie", {sort_by: "vote_average.desc", "vote_count.gte": "200"}],
-  ["Top rated TV", "tv", {sort_by: "vote_average.desc", "vote_count.gte": "200"}]
-];
+const IMG = "https://image.tmdb.org/t/p/";
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let key = store.get("tmdbKey") || "", tab = "Home", run = 0, mine = [];
+try { mine = JSON.parse(store.get("myList")) || []; } catch (e) {}
 
-function el(tag, text) { const n = document.createElement(tag); if (text) n.textContent = text; return n; }
+const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
+const title = t => t.title || t.name;
+const year = t => (t.release_date || t.first_air_date || "").slice(0, 4);
+const meta = t => [year(t), t.type === "tv" ? "Series" : "Film", t.vote_count ? "★ " + t.vote_average.toFixed(1) : ""].filter(Boolean).join(" · ");
 
-async function get(type, extra) {
-  const p = new URLSearchParams({watch_region: "GB", with_watch_providers: "8",
-    with_watch_monetization_types: "flatrate", language: "en-GB", ...extra});
-  const headers = {};
+async function api(path, params = {}) {
+  const p = new URLSearchParams({language: "en-GB", ...params}), headers = {};
   if (key.length > 40) headers.Authorization = "Bearer " + key; else p.set("api_key", key);
-  const r = await fetch("https://api.themoviedb.org/3/discover/" + type + "?" + p, {headers});
-  if (!r.ok) throw new Error(r.status === 401 ? "That key was rejected. Tap Change key." : "Error " + r.status);
-  return (await r.json()).results;
+  const r = await fetch("https://api.themoviedb.org/3/" + path + "?" + p, {headers});
+  if (!r.ok) throw new Error(r.status === 401 ? "That key was rejected. Tap Change key below." : "Couldn't load (error " + r.status + ").");
+  return r.json();
 }
+const discover = async (type, extra) => (await api("discover/" + type, {watch_region: "GB", with_watch_providers: "8",
+  with_watch_monetization_types: "flatrate", sort_by: "popularity.desc", ...extra})).results.map(t => ({...t, type}));
 
-function feature(t) {
-  $("ht").textContent = t.title || t.name;
-  const year = (t.release_date || t.first_air_date || "").slice(0, 4);
-  $("hm").textContent = year + (t.vote_count ? " · ★ " + t.vote_average.toFixed(1) : "");
-  $("ho").textContent = t.overview || "No description.";
-  $("hero").style.backgroundImage = t.backdrop_path ? "url(https://image.tmdb.org/t/p/w1280" + t.backdrop_path + ")" : "none";
-}
+const films = (name, g) => [name, "movie", {with_genres: g}];
+const series = (name, g) => [name, "tv", {with_genres: g}];
+const newFilms = ["New films", "movie", {sort_by: "primary_release_date.desc", "primary_release_date.lte": day(0)}];
+const newSeries = ["New series", "tv", {sort_by: "first_air_date.desc", "first_air_date.lte": day(0)}];
+const episodes = ["New episodes this month", "tv", {"air_date.gte": day(30), "air_date.lte": day(0)}];
+const top10f = ["Top 10 films", "movie", {}, true], top10s = ["Top 10 series", "tv", {}, true];
+const PAGES = {
+  Home: [top10f, top10s, newFilms, episodes, newSeries, films("Comedy films", "35"), series("Crime series", "80")],
+  Films: [top10f, newFilms, films("Action", "28"), films("Comedy", "35"), films("Thrillers", "53"), films("Horror", "27"), films("Family", "10751"), films("Documentaries", "99")],
+  Series: [top10s, newSeries, episodes, series("Crime", "80"), series("Comedy", "35"), series("Drama", "18"), series("Reality", "10764"), series("Documentaries", "99")]
+};
 
-function tile(t) {
-  const b = el("button"); b.className = "tile";
-  const name = t.title || t.name;
-  b.dataset.name = name.toLowerCase();
-  b.setAttribute("aria-label", name);
-  if (t.poster_path) { const i = el("img"); i.src = "https://image.tmdb.org/t/p/w342" + t.poster_path; i.alt = ""; i.loading = "lazy"; b.append(i); }
-  else b.append(el("span", name));
-  b.onclick = () => { feature(t); $("hero").scrollIntoView({behavior: "smooth"}); };
+function tile(t, rank) {
+  const b = el("button", {className: "tile", ariaLabel: title(t)});
+  if (t.poster_path) b.style.backgroundImage = "url(" + IMG + "w342" + t.poster_path + ")"; else b.textContent = title(t);
+  if (rank) { b.classList.add("ranked"); b.append(el("b", {textContent: rank})); }
+  b.onclick = () => open(t);
   return b;
 }
 
-async function start() {
-  const mine = ++run;
-  $("setup").hidden = true; $("app").hidden = false; $("tools").hidden = false;
-  $("rows").textContent = ""; $("status").textContent = "Loading…";
+const saved = t => mine.some(m => m.id === t.id && m.type === t.type);
+function listButton(t) {
+  const b = el("button", {className: "btn"});
+  const label = () => b.textContent = saved(t) ? "✓ In My List" : "+ My List";
+  b.onclick = () => { mine = saved(t) ? mine.filter(m => m.id !== t.id || m.type !== t.type) : [t, ...mine]; store.set("myList", JSON.stringify(mine)); label(); };
+  label();
+  return b;
+}
+
+function open(t) {
+  const art = el("div", {id: "art"});
+  if (t.backdrop_path) art.style.backgroundImage = "url(" + IMG + "w780" + t.backdrop_path + ")";
+  const play = el("button", {className: "btn main", textContent: "▶ Trailer"});
+  play.onclick = async () => {
+    play.textContent = "Loading…";
+    try {
+      const v = (await api(t.type + "/" + t.id + "/videos")).results.filter(x => x.site === "YouTube");
+      const pick = v.find(x => x.type === "Trailer") || v[0];
+      if (!pick) { play.textContent = "No trailer"; return; }
+      art.replaceWith(el("iframe", {id: "art", src: "https://www.youtube.com/embed/" + encodeURIComponent(pick.key) + "?autoplay=1&playsinline=1", allow: "autoplay; fullscreen", title: "Trailer"}));
+      play.textContent = "▶ Trailer";
+    } catch (e) { play.textContent = "Try again"; }
+  };
+  const close = el("button", {id: "close", textContent: "✕", ariaLabel: "Close"});
+  close.onclick = () => { $("sheet").hidden = true; $("sheet").textContent = ""; document.body.style.overflow = ""; if (tab === "My List") show(tab); };
+  $("sheet").replaceChildren(close, art, el("div", {id: "info"},
+    el("h2", {textContent: title(t)}), el("div", {className: "meta", textContent: meta(t)}),
+    play, listButton(t), el("p", {textContent: t.overview || "No description."})));
+  $("sheet").hidden = false;
+  $("sheet").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+
+function hero(t) {
+  const info = el("button", {className: "btn main", textContent: "ⓘ More info"});
+  info.onclick = () => open(t);
+  const h = el("div", {id: "hero"}, el("div", {}, el("h2", {textContent: title(t)}), el("div", {className: "meta", textContent: meta(t)}), info, listButton(t)));
+  if (t.poster_path) h.style.backgroundImage = "url(" + IMG + "w780" + t.poster_path + ")";
+  return h;
+}
+
+async function show(name) {
+  tab = name; const me = ++run, view = $("view");
+  for (const b of document.querySelector("nav").children) b.classList.toggle("on", b.textContent === name);
+  window.scrollTo(0, 0);
+  if (name === "Search") return searchPage();
+  if (name === "My List") {
+    const g = el("div", {className: "grid"}); mine.forEach(t => g.append(tile(t)));
+    view.replaceChildren(el("div", {className: "page"}, el("h3", {textContent: "My List"}), mine.length ? g : el("p", {className: "note", textContent: "Nothing saved yet. Tap + My List on any title."})));
+    return;
+  }
+  view.replaceChildren(el("p", {className: "page note", textContent: "Loading…"}));
   try {
-    const all = await Promise.all(ROWS.map(r => get(r[1], r[2])));
-    if (mine !== run) return;
-    all.forEach((list, n) => {
-      const s = el("section"), row = el("div"); row.className = "row";
-      list.forEach(t => row.append(tile(t)));
-      s.append(el("h2", ROWS[n][0]), row);
-      $("rows").append(s);
+    const rows = PAGES[name], lists = await Promise.all(rows.map(r => discover(r[1], r[2])));
+    if (me !== run) return;
+    view.replaceChildren();
+    if (lists[0][0]) view.append(hero(lists[0][0]));
+    lists.forEach((list, n) => {
+      const [label, , , ranked] = rows[n];
+      if (!list.length) return;
+      const row = el("div", {className: "row"});
+      list.slice(0, ranked ? 10 : 20).forEach((t, i) => row.append(tile(t, ranked && i + 1)));
+      view.append(el("h3", {textContent: label}), row);
     });
-    if (all[0][0]) feature(all[0][0]);
-    $("status").textContent = "";
-    search();
   } catch (e) {
-    if (mine === run) $("status").textContent = e.message;
+    if (me === run) view.replaceChildren(el("p", {className: "page note", textContent: e.message}));
   }
 }
 
-function search() {
-  const q = $("filter").value.toLowerCase();
-  for (const t of document.querySelectorAll(".tile")) t.hidden = !t.dataset.name.includes(q);
+function searchPage() {
+  const q = el("input", {id: "q", type: "search", placeholder: "Search films and series"});
+  const note = el("p", {className: "note"}), grid = el("div", {className: "grid"});
+  let timer;
+  q.oninput = () => {
+    clearTimeout(timer); const me = ++run; grid.textContent = ""; note.textContent = "";
+    const text = q.value.trim(); if (text.length < 2) return;
+    timer = setTimeout(async () => {
+      note.textContent = "Searching…";
+      try {
+        const found = (await api("search/multi", {query: text})).results.filter(t => t.media_type === "movie" || t.media_type === "tv");
+        const on = await Promise.all(found.map(async t => {
+          const gb = (await api(t.media_type + "/" + t.id + "/watch/providers")).results.GB;
+          return gb && (gb.flatrate || []).some(p => p.provider_id === 8) ? {...t, type: t.media_type} : null;
+        }));
+        if (me !== run) return;
+        const hits = on.filter(Boolean);
+        hits.forEach(t => grid.append(tile(t)));
+        note.textContent = hits.length ? "" : "Nothing found on Netflix UK.";
+      } catch (e) { if (me === run) note.textContent = e.message; }
+    }, 500);
+  };
+  $("view").replaceChildren(el("div", {className: "page"}, q, note, grid));
+  q.focus();
 }
 
-$("save").onclick = () => { key = $("key").value.trim(); if (!key) return; try { localStorage.setItem("tmdbKey", key); } catch (e) {} start(); };
-$("forget").onclick = () => { try { localStorage.removeItem("tmdbKey"); } catch (e) {} key = ""; run++; $("app").hidden = true; $("tools").hidden = true; $("setup").hidden = false; };
-$("filter").oninput = search;
-if (key) start();
+function ready(on) {
+  $("setup").hidden = on; $("view").hidden = !on; $("change").hidden = !on; document.querySelector("nav").hidden = !on;
+}
+for (const name of ["Home", "Films", "Series", "Search", "My List"]) {
+  const b = el("button", {textContent: name}); b.onclick = () => show(name); document.querySelector("nav").append(b);
+}
+$("save").onclick = () => { key = $("key").value.trim(); if (!key) return; store.set("tmdbKey", key); ready(true); show("Home"); };
+$("forget").onclick = () => { key = ""; store.set("tmdbKey", ""); run++; ready(false); };
+if (key) { ready(true); show("Home"); }
 </script>
 </body>
 </html>
